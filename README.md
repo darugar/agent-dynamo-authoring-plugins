@@ -39,14 +39,22 @@ automatically, along with an `agent-authoring` skill that guides spec writing.
 ## What you get
 
 - **MCP connection** to `https://app.agentdynamo.com/mcp`, authenticated with
-  your key — every tool call is scoped to your account. Tools include
-  `building_blocks`, `validate_spec`, `apply_spec`, `run_agent`,
-  `execution_log`, `enqueue_items`, `queue_status`, `queue_control`,
-  `export_agent`, and `authoring_guide` (the full authoring reference,
-  fetched on demand — no docs to install).
+  your key — every tool call is scoped to your account. Tools cover:
+  - authoring: `authoring_guide` (the full reference, fetched on demand),
+    `building_blocks`, `spec_schema`, `validate_spec`, `apply_spec`,
+    `flow_graph`, `export_agent`, `list_agents`
+  - versions: `agent_status`, `release_version`
+  - runs and debugging: `run_agent`, `execution_status`, `execution_log`,
+    `debug_execution`
+  - test suites: `create_test_suite`, `add_test_cases`, `update_test_cases`,
+    `run_test_suite`, `test_suite_report`, `list_test_suites`
+  - work queues: `enqueue_items`, `queue_status`, `queue_control`
+  - sandboxed custom tools: `sandboxed_tool_guide` and the
+    `*_sandboxed_tool` family
 - **Skill** (`agent-authoring`) that tells the model how to author AgentSpecs:
   consult the guide first, look up real building-block names, then validate →
-  dry-run → apply → run → inspect.
+  dry-run → apply → run → inspect; save drafts for agents already in use, and
+  test them before release.
 
 Try: *"Create an agent that summarizes a URL I give it, then run it on
 example.com"*.

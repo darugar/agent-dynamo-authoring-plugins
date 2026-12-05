@@ -1,6 +1,6 @@
 ---
 name: agent-authoring
-description: Author, update, or run agents/work queues on the Agent Dynamo platform (AgentSpec YAML, workflow steps, dataflow between steps, sub-agents, sandboxed custom tools). Use whenever writing or editing an AgentSpec, designing a workflow agent, creating a custom tool for an agent, or debugging an agent run.
+description: Author, update, or run agents/work queues on the Agent Dynamo platform (AgentSpec YAML, workflow steps, dataflow between steps, sub-agents, sandboxed custom tools, test suites, drafts and releases). Use whenever writing or editing an AgentSpec, designing a workflow agent, creating a custom tool for an agent, testing or releasing an agent version, or debugging an agent run.
 ---
 
 # Authoring Agent Dynamo agents
@@ -48,8 +48,29 @@ client takes the same URL (`/mcp` exactly — no trailing slash) with an
    for both spec kinds (`Agent`, `WorkQueue`).
 3. Iterate: `validate_spec` (structure) → `apply_spec(dry_run=True)`
    (reference resolution) → `apply_spec` (same slug = new version) →
+   `flow_graph(slug)` (for agents that route or hand off: confirms the
+   prose conditions parsed into the routes you meant) →
    `run_agent(slug, prompt, wait=True)` → `execution_log(execution_id)` to
    inspect step-by-step behavior.
+
+## Drafts, testing, and release
+
+Every agent has one **live** version: the one runs, queues, triggers,
+schedules and other agents use. `apply_spec` releases the new version
+(makes it live) by default.
+
+- **For an agent that's already in use, save a draft instead:**
+  `apply_spec(release=False)`. Try the draft with `run_agent(slug, prompt,
+  version=N)` and score it with `run_test_suite(suite_id, version=N)`, then
+  make it live with `release_version(slug, N)`. Never release a version just
+  to be able to test it. Rolling back means releasing an older version.
+- **Give an agent you plan to keep one test suite** (`create_test_suite`,
+  then `add_test_cases`/`update_test_cases` as requirements change; don't
+  create a second suite). Then judge a change by `test_suite_report`'s case ×
+  version matrix, not by a single run.
+- **Before you say what's live or whether it was tested, call
+  `agent_status(slug)`.** Don't rely on what you remember from earlier
+  steps.
 
 ## Sandboxed dynamic tools (custom tools)
 
@@ -76,9 +97,22 @@ the `http_request` native tool or an MCP server instead.
 ## Gotchas
 
 - `run_agent` returns two ids: `run_id` (for `execution_status`) and
-  `execution_id` (for `execution_log`).
-- `spec_schema`, `validate_spec`, and `authoring_guide` work without a key;
-  everything else requires your Bearer key.
+  `execution_id` (for `execution_log`). For a failed run, start with
+  `debug_execution(execution_id)`, then drill in with
+  `execution_log(execution_id, step=N, event=M)`.
+- `run_agent` runs the **live** version. An agent whose versions are all
+  drafts can only be run with `version=N`. A **disabled** agent
+  (`enabled: false`) runs only inside test runs, and every other run is
+  refused.
+- `export_agent` returns the newest saved version, which may be an
+  unreleased draft rather than what's live.
+- At run time, the model sees tools under namespaced names
+  (`_native__web_search`, `hubspot__search`, `_custom__my_tool`). Specs use
+  the plain names. When a prompt or step instruction names a tool, write the
+  namespaced name.
+- `spec_schema`, `validate_spec`, `authoring_guide`, and
+  `sandboxed_tool_guide` work without a key; everything else requires your
+  Bearer key.
 - Older specs used `memory_inputs`/`memory_output` on steps; those fields are
   removed and rejected with a migration hint. Use `context_from: [step-ids]`
   (the step receives those outputs in context) and `emit: last_tool_result`
